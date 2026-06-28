@@ -1,0 +1,24 @@
+---
+- name: Setup Consul Server
+  hosts: consul_server
+  become: yes
+  roles:
+    - install_consul_server
+
+- name: Setup Consul Clients
+  hosts: consul_clients
+  become: yes
+  roles:
+    - install_consul_client
+
+- name: Setup Database
+  hosts: database
+  become: yes
+  roles:
+    - install_db
+
+- name: Setup Hotel Service
+  hosts: api_server
+  become: yes
+  roles:
+    - install_hotels_service

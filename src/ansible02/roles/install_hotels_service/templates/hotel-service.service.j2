@@ -1,0 +1,21 @@
+[Unit]
+Description=Hotel Service
+After=network.target postgresql.service consul.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=vagrant
+WorkingDirectory=/opt/
+ExecStart=/bin/bash -c 'exec java -jar /opt/hotel-service/target/*SNAPSHOT.jar'
+Restart=always
+RestartSec=5
+
+Environment=POSTGRES_HOST=192.168.57.22
+Environment=POSTGRES_PORT=5432
+Environment=POSTGRES_DB=hotels_db
+Environment=POSTGRES_USER=postgres
+Environment=POSTGRES_PASSWORD=postgres
+
+[Install]
+WantedBy=multi-user.target

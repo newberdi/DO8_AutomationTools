@@ -1,0 +1,10 @@
+[app_nodes]
+node01 ansible_host=192.168.57.11
+
+[infra_nodes]
+node02 ansible_host=192.168.57.12
+
+[all:vars]
+ansible_user=vagrant
+ansible_become=true
+ansible_become_method=sudo

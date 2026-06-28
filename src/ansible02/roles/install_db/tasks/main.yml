@@ -1,0 +1,85 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+
+- name: Install PostgreSQL
+  apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+      - acl
+    state: present
+
+- name: Ensure PostgreSQL is running
+  systemd:
+    name: postgresql
+    enabled: true
+    state: started
+
+# 🔹 Узнаём версию PostgreSQL
+- name: Detect PostgreSQL version
+  shell: ls /etc/postgresql
+  register: pg_version
+  changed_when: false
+
+- name: Set PostgreSQL config path
+  set_fact:
+    pg_conf_dir: "/etc/postgresql/{{ pg_version.stdout }}/main"
+
+- name: Configure PostgreSQL to listen on all interfaces
+  lineinfile:
+    path: "{{ pg_conf_dir }}/postgresql.conf"
+    regexp: '^#?listen_addresses'
+    line: "listen_addresses = '*'"
+
+- name: Allow remote connections
+  blockinfile:
+    path: "{{ pg_conf_dir }}/pg_hba.conf"
+    block: |
+      host    all     postgres     0.0.0.0/0     md5
+  notify: restart postgresql
+
+- name: Set password for postgres user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: postgres
+    password: postgres
+    role_attr_flags: SUPERUSER
+    
+- name: Copy init SQL
+  copy:
+    src: init.sql
+    dest: /tmp/init.sql
+    owner: postgres
+    group: postgres
+    mode: '0644'
+
+- name: Create database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: demo_db
+    state: present
+  
+- name: Initialize database
+  become: true
+  become_user: postgres
+  command: psql demo_db -f /tmp/init.sql
+
+- name: Wait for PostgreSQL port
+  wait_for:
+    host: 0.0.0.0
+    port: 5432
+    timeout: 30
+
+- name: Copy db Consul configuration
+  copy:
+    src: /home/vagrant/app/consul01/postgres-db.hcl
+    dest: /etc/consul.d/postgres-db.hcl
+    owner: consul
+    group: consul
+    mode: '0644'
+  notify: reload consul

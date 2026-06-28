@@ -1,0 +1,7 @@
+consul_server_ip: "192.168.57.20"
+
+postgres:
+  db: hotels_db
+  user: hotels_user
+  password: 1234
+  port: 5432

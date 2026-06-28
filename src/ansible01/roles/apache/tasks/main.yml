@@ -1,0 +1,15 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+
+- name: Install Apache
+  apt:
+    name: apache2
+    state: present
+
+- name: Enable and start Apache
+  systemd:
+    name: apache2
+    enabled: yes
+    state: started

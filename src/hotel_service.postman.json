@@ -1,0 +1,192 @@
+{
+  "info": {
+    "_postman_id": "hotel-service-tests",
+    "name": "Hotel Service Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "BEARER_TOKEN",
+      "value": "Bearer eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiI2ZDJjYjVhMC05NDNjLTRiOTYtOWFhNi04OWVhYzdiZGZkMmIiLCJleHAiOjE3ODMyOTYwMDB9.XXC78g12o4S54Uka-1MPk66l8K7gKUcBBW2HTM4Y0UtkT4hL36-hAzrw9_5DzN93UJjTr-R_FfL5vfqsvKruTa7ZHs-I6CP54ZsbAiWbzrIyXuN4t5mxUJoX6uZVcF-BXMdsS2_2EeCh_cFbYfx6FPj6bgBhu5_ZFngxeW8HVm_I_m0Ldxt5eq1N5djs0uJLZdgA8CSHEZbRaxSIkPo3hO0hWUCHrwAO3UqctJsxpEcF5qdq3DvztKWzCNA3D7Hbb6sTkOpFNNnDxdOUKC86v82j_qtYBovJtWZu_RZeBz3uNrztM2RDfRR-YNx7Dtojf1M_QqeRBJH1NMQ_MddmGg",
+      "type": "string"
+    },
+    {
+      "key": "HOTEL_UUID",
+      "value": "9d05ba36-bf8d-11eb-8529-0242ac130003",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get All Hotels",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{BEARER_TOKEN}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8082/api/v1/hotels",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8082",
+          "path": ["api", "v1", "hotels"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function() {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Hotel by UUID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{BEARER_TOKEN}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8082/api/v1/hotels/{{HOTEL_UUID}}",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8082",
+          "path": ["api", "v1", "hotels", "{{HOTEL_UUID}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function() {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST Create Hotel",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{BEARER_TOKEN}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test Hotel\",\n  \"location\": {\n    \"country\": \"Russia\",\n    \"city\": \"Moscow\",\n    \"address\": \"Red Square, 1\"\n  }\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8082/api/v1/hotels",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8082",
+          "path": ["api", "v1", "hotels"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function() {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Final Get All Hotels",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{BEARER_TOKEN}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8082/api/v1/hotels",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8082",
+          "path": ["api", "v1", "hotels"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Final list retrieved', function() {",
+              "    pm.response.to.have.status(200);",
+              "    console.log(pm.response.json());",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Автоматическое получение токена перед каждым запросом",
+          "pm.sendRequest({",
+          "    url: 'http://localhost:8081/api/v1/auth/authorize',",
+          "    method: 'GET',",
+          "    header: {",
+          "        'Authorization': 'Basic VXNlcjpxd2VydHk='",
+          "    }",
+          "}, function (err, res) {",
+          "    if (!err) {",
+          "        const token = res.headers.get('authorization');",
+          "        if (token) {",
+          "            pm.collectionVariables.set('BEARER_TOKEN', token);",
+          "            console.log('✅ Token updated successfully');",
+          "        } else {",
+          "            console.log('❌ No token in response');",
+          "        }",
+          "    } else {",
+          "        console.log('❌ Error getting token:', err);",
+          "    }",
+          "});"
+        ]
+      }
+    }
+  ]
+}

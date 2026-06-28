@@ -1,0 +1,76 @@
+Vagrant.configure("2") do |config|
+    config.ssh.insert_key = false
+
+    config.vm.box = "ubuntu/jammy64"
+
+    config.vm.provider "virtualbox" do |vb|
+        vb.memory = 4096
+        vb.cpus = 2
+    end
+
+    # Список всех worker нод
+    WORKER_NODES = [
+        { name: "node01", ip: "192.168.57.11", ports: { 8081 => 8081, 8087 => 8087 } },
+        { name: "node02", ip: "192.168.57.12", ports: { 5432 => 5433 } }
+    ]
+
+    config.vm.define "manager" do |manager|
+        manager.vm.hostname = "manager"
+        manager.vm.network "private_network", ip: "192.168.57.10"
+        manager.vm.synced_folder ".", "/home/vagrant/app"
+
+        # Генерация и распространение ключа на все ноды
+        manager.vm.provision "shell", privileged: true, inline: <<~SHELL
+            # Установка sshpass
+            apt-get update
+            apt-get install -y sshpass
+
+            # Генерация SSH ключа
+            sudo -u vagrant ssh-keygen -t rsa -b 4096 -f /home/vagrant/.ssh/id_rsa -N ""
+            
+            # Добавляем в authorized_keys для себя
+            cat /home/vagrant/.ssh/id_rsa.pub >> /home/vagrant/.ssh/authorized_keys
+
+            # Ждем поднятия всех нод
+            echo "Waiting for all worker nodes to be ready..."
+            sleep 20
+
+            # Копируем ключ на все ноды
+            NODES="192.168.57.11 192.168.57.12"
+            for NODE_IP in $NODES; do
+                echo "Copying SSH key to $NODE_IP..."
+                
+                # Добавляем в known_hosts
+                sudo -u vagrant ssh-keyscan -H $NODE_IP >> /home/vagrant/.ssh/known_hosts 2>/dev/null
+                
+                # Копируем ключ
+                sudo -u vagrant sshpass -p "vagrant" ssh-copy-id -o StrictHostKeyChecking=no vagrant@$NODE_IP
+                
+                if [ $? -eq 0 ]; then
+                    echo "✓ SSH key copied to $NODE_IP"
+                else
+                    echo "✗ Failed to copy SSH key to $NODE_IP"
+                fi
+            done
+
+            echo "✓ SSH key distribution complete!"
+        SHELL
+    end
+
+    # Создание worker нод
+    WORKER_NODES.each do |node|
+        config.vm.define node[:name] do |worker|
+            worker.vm.hostname = node[:name]
+            worker.vm.network "private_network", ip: node[:ip]
+            
+            # Проброс портов
+            node[:ports].each do |guest, host|
+                worker.vm.network "forwarded_port", guest: guest, host: host
+            end
+            
+            worker.vm.synced_folder ".", "/vagrant", disabled: true
+            
+            worker.vm.provision "shell", path: "setup_ssh.sh"
+        end
+    end
+end
